@@ -5,6 +5,7 @@
 #include <iostream>
 #include <map>
 #include <numeric>
+#include <ranges>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -12,9 +13,17 @@
 
 namespace {
 
+    struct StringHash {
+        using is_transparent = void;
+
+        [[nodiscard]] size_t operator()(std::string_view txt) const {
+            return std::hash<std::string_view>{}(txt);
+        }
+    };
+
     std::vector<std::shared_ptr<Product>> collectValidProducts(const Collection<std::shared_ptr<Product>>& catalog) {
         std::vector<std::shared_ptr<Product>> result;
-        std::for_each(catalog.begin(), catalog.end(), [&result](const std::shared_ptr<Product>& item) {
+        std::ranges::for_each(catalog, [&result](const std::shared_ptr<Product>& item) {
             if (item != nullptr) {
                 result.push_back(item);
             }
@@ -28,7 +37,7 @@ void WarehouseAnalytics::groupProductsByCategory(const Collection<std::shared_pt
     std::cout << "\n--- Группировка грузов по отраслевым категориям (std::map) ---\n";
     std::map<std::string, std::vector<std::shared_ptr<Product>>, std::less<>> groups;
 
-    std::for_each(catalog.begin(), catalog.end(), [&groups](const std::shared_ptr<Product>& item) {
+    std::ranges::for_each(catalog, [&groups](const std::shared_ptr<Product>& item) {
         if (item != nullptr) {
             groups[item->getCategory()].push_back(item);
         }
@@ -39,7 +48,7 @@ void WarehouseAnalytics::groupProductsByCategory(const Collection<std::shared_pt
         return;
     }
 
-    std::for_each(groups.begin(), groups.end(), [](const auto& entry) {
+    std::ranges::for_each(groups, [](const auto& entry) {
         std::cout << "Категория \"" << entry.first << "\" (позиций: " << entry.second.size() << "):\n";
         for (const auto& prod : entry.second) {
             std::cout << "  * [" << prod->getSku() << "] " << prod->getName()
@@ -56,7 +65,7 @@ void WarehouseAnalytics::findTopExpensiveProducts(const Collection<std::shared_p
         return;
     }
 
-    std::sort(items.begin(), items.end(),
+    std::ranges::sort(items,
         [](const std::shared_ptr<Product>& a, const std::shared_ptr<Product>& b) {
             return a->calculateDailyStorageCost() > b->calculateDailyStorageCost();
         });
@@ -71,7 +80,7 @@ void WarehouseAnalytics::findTopExpensiveProducts(const Collection<std::shared_p
 
 void WarehouseAnalytics::countHeavyProducts(const Collection<std::shared_ptr<Product>>& catalog, double minWeight) {
     std::cout << "\n--- Подсчет крупнотоннажных грузов массой > " << minWeight << " кг (std::count_if) ---\n";
-    const auto count = std::count_if(catalog.begin(), catalog.end(),
+    const auto count = std::ranges::count_if(catalog,
         [minWeight](const std::shared_ptr<Product>& item) {
             return item != nullptr && item->getWeight() > minWeight;
         });
@@ -90,8 +99,8 @@ void WarehouseAnalytics::findMinMaxWeightProducts(const Collection<std::shared_p
         return a->getWeight() < b->getWeight();
         };
 
-    const auto minIt = std::min_element(items.begin(), items.end(), byWeight);
-    const auto maxIt = std::max_element(items.begin(), items.end(), byWeight);
+    const auto minIt = std::ranges::min_element(items, byWeight);
+    const auto maxIt = std::ranges::max_element(items, byWeight);
 
     std::cout << "Мин. масса: [" << (*minIt)->getSku() << "] " << (*minIt)->getName()
         << " (" << (*minIt)->getWeight() << " кг)\n";
@@ -103,7 +112,7 @@ void WarehouseAnalytics::listUniqueCategories(const Collection<std::shared_ptr<P
     std::cout << "\n--- Уникальные категории номенклатуры (std::set) ---\n";
     std::set<std::string, std::less<>> categories;
 
-    std::for_each(catalog.begin(), catalog.end(), [&categories](const std::shared_ptr<Product>& item) {
+    std::ranges::for_each(catalog, [&categories](const std::shared_ptr<Product>& item) {
         if (item != nullptr) {
             categories.insert(item->getCategory());
         }
@@ -114,7 +123,7 @@ void WarehouseAnalytics::listUniqueCategories(const Collection<std::shared_ptr<P
         return;
     }
 
-    std::for_each(categories.begin(), categories.end(), [](const std::string& cat) {
+    std::ranges::for_each(categories, [](const std::string& cat) {
         std::cout << "- " << cat << "\n";
         });
 }
@@ -146,15 +155,15 @@ void WarehouseAnalytics::calculateStorageStatistics(const Collection<std::shared
 
 void WarehouseAnalytics::findProductBySkuIndex(const Collection<std::shared_ptr<Product>>& catalog, std::string_view sku) {
     std::cout << "\n--- Быстрый поиск по индексу артикулов (std::unordered_map + std::find_if) ---\n";
-    std::unordered_map<std::string, std::shared_ptr<Product>> skuIndex;
+    std::unordered_map<std::string, std::shared_ptr<Product>, StringHash, std::equal_to<>> skuIndex;
 
-    std::for_each(catalog.begin(), catalog.end(), [&skuIndex](const std::shared_ptr<Product>& item) {
+    std::ranges::for_each(catalog, [&skuIndex](const std::shared_ptr<Product>& item) {
         if (item != nullptr) {
-            skuIndex.emplace(item->getSku(), item);
+            skuIndex.try_emplace(item->getSku(), item);
         }
         });
 
-    const auto it = std::find_if(skuIndex.begin(), skuIndex.end(), [sku](const auto& pair) {
+    const auto it = std::ranges::find_if(skuIndex, [sku](const auto& pair) {
         return pair.first == sku;
         });
 
