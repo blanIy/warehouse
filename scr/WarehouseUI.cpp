@@ -12,6 +12,7 @@
 #include "Logger.h"
 #include "ReportWriter.h"
 #include "WarehouseException.h"
+#include "WarehouseAnalytics.h"
 namespace {
     const std::string STATE_FILE_PATH = "data/warehouse_state.txt";
     const std::string LOG_FILE_PATH = "data/warehouse.log";
@@ -38,6 +39,7 @@ void printMenu() {
         << "14. Загрузить и объединить данные из файла\n"
         << "15. Сформировать текстовый отчет\n"
         << "16. Просмотреть журнал операций\n"
+        << "17. Аналитика и статистика склада (STL)\n"
         << "0. Завершить смену\n"
         << "======================================================\n"
         << "Выберите действие: ";
@@ -635,5 +637,76 @@ void handleShowJournal() {
     }
     catch (const WarehouseException& e) {
         std::cerr << "Ошибка чтения журнала: " << e.what() << "\n";
+    }
+}
+
+namespace {
+
+    void printStlMenu() {
+        std::cout << "\n======================================================\n"
+            << "        АНАЛИТИКА И СТАТИСТИКА СКЛАДА (STL)           \n"
+            << "======================================================\n"
+            << "1. Группировка грузов по категориям (std::map)\n"
+            << "2. Топ-N грузов по суточной стоимости хранения (std::sort)\n"
+            << "3. Подсчет грузов тяжелее заданной массы (std::count_if)\n"
+            << "4. Поиск мин. и макс. груза по массе (min/max_element)\n"
+            << "5. Список уникальных категорий (std::set)\n"
+            << "6. Сводная статистика по массе и тарифам (std::accumulate)\n"
+            << "7. Быстрый поиск груза по артикулу (std::unordered_map)\n"
+            << "0. Возврат в главное меню\n"
+            << "======================================================\n"
+            << "Выберите пункт аналитики: ";
+    }
+
+    void executeStlOption(int subChoice, const Collection<std::shared_ptr<Product>>& catalog) {
+        if (subChoice == 1) {
+            WarehouseAnalytics::groupProductsByCategory(catalog);
+        }
+        else if (subChoice == 2) {
+            std::cout << "Введите количество позиций для топа (N): ";
+            size_t n = 3;
+            std::cin >> n;
+            WarehouseAnalytics::findTopExpensiveProducts(catalog, n);
+        }
+        else if (subChoice == 3) {
+            std::cout << "Введите пороговую массу (кг): ";
+            double weight = 0.0;
+            std::cin >> weight;
+            WarehouseAnalytics::countHeavyProducts(catalog, weight);
+        }
+        else if (subChoice == 4) {
+            WarehouseAnalytics::findMinMaxWeightProducts(catalog);
+        }
+        else if (subChoice == 5) {
+            WarehouseAnalytics::listUniqueCategories(catalog);
+        }
+        else if (subChoice == 6) {
+            WarehouseAnalytics::calculateStorageStatistics(catalog);
+        }
+        else if (subChoice == 7) {
+            std::cout << "Введите артикул для поиска (например, SKU-CHM-01): ";
+            std::string sku;
+            std::cin >> sku;
+            WarehouseAnalytics::findProductBySkuIndex(catalog, sku);
+        }
+        else {
+            std::cout << "Неверный пункт подменю!\n";
+        }
+    }
+
+}
+
+void handleStlAnalyticsMenu(const Collection<std::shared_ptr<Product>>& catalog) {
+    int subChoice = -1;
+    while (subChoice != 0) {
+        printStlMenu();
+        if (!(std::cin >> subChoice)) {
+            std::cin.clear();
+            std::cin.ignore(10000, '\n');
+            continue;
+        }
+        if (subChoice != 0) {
+            executeStlOption(subChoice, catalog);
+        }
     }
 }

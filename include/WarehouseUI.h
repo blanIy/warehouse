@@ -35,3 +35,4 @@ void handleSaveState(const Warehouse& warehouse);
 void handleLoadState(Warehouse& warehouse);
 void handleGenerateReport(const Warehouse& warehouse);
 void handleShowJournal();
+void handleStlAnalyticsMenu(const Collection<std::shared_ptr<Product>>& catalog);

@@ -108,6 +108,9 @@ int main() {
         case 16:
             handleShowJournal();
             break;
+        case 17:
+            handleStlAnalyticsMenu(catalog);
+            break;
         case 0:
             std::cout << "Смена завершена. База данных склада сохранена.\n";
             break;

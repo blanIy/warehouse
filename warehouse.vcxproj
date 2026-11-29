@@ -41,6 +41,7 @@
     <ClInclude Include="include\StandardProduct.h" />
     <ClInclude Include="include\StorageZone.h" />
     <ClInclude Include="include\Warehouse.h" />
+    <ClInclude Include="include\WarehouseAnalytics.h" />
     <ClInclude Include="include\WarehouseUI.h" />
   </ItemGroup>
   <ItemGroup>
@@ -55,6 +56,7 @@
     <ClCompile Include="scr\StandardProduct.cpp" />
     <ClCompile Include="scr\StorageZone.cpp" />
     <ClCompile Include="scr\Warehouse.cpp" />
+    <ClCompile Include="scr\WarehouseAnalytics.cpp" />
     <ClCompile Include="scr\WarehouseUI.cpp" />
   </ItemGroup>
   <ItemGroup>
